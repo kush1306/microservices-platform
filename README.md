@@ -114,8 +114,6 @@ When you finish, run `terraform destroy` with the same state file, and delete th
 
 ## Limitations and next steps
 
-- Deployments briefly use the `latest` tag before the build tag is set. Put the build tag into the manifest before applying it.
-- Move application secrets into Kubernetes Secrets.
 - Store Terraform state in a remote backend.
 - Provision EKS, ECR and IAM with Terraform.
 - Add unit tests and monitoring.
