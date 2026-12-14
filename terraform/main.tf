@@ -54,13 +54,6 @@ resource "aws_security_group" "microservices_platform_sg" {
   description = "Security group for microservices platform"
 
   ingress {
-    from_port   = 8000
-    to_port     = 8005
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
