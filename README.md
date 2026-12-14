@@ -86,7 +86,7 @@ This creates paid AWS resources. The account ID, region (`us-east-1`), AMI, clus
 - Create an EKS cluster named `microservices-eks` with a node group and the EBS CSI driver.
 - Create six ECR repositories named after the service folders.
 - Create an EC2 key pair named `mp_key`.
-- Create a Kubernetes Secret named 'auth-secret' with the key 'SECRET_KEY'.
+- Create a Kubernetes Secret named `auth-secret` with the key `SECRET_KEY`.
 - Add three Jenkins credentials: `AWS_ACCESS_KEY`, `AWS_ACCESS_KEY_PRIVATE` and `SSH-KEY` (private key file).
 - Make Terraform available on the Jenkins machine.
 
