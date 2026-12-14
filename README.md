@@ -122,3 +122,10 @@ When you finish, run `terraform destroy` with the same state file, and delete th
 ## Author
 
 Kush Arora ([@kush1306](https://github.com/kush1306))
+
+## What I learned
+
+- A pipeline can pass even when a middle step is wrong. Applying manifests with `latest` and fixing the tag afterwards was one such case.
+- A volume that only one node can mount affects the rollout strategy, which is why the services use `Recreate`.
+- Secrets should not rely on default values in public code, so `SECRET_KEY` now comes from a Kubernetes Secret.
+- Services in Kubernetes can all listen on port 8000, because each pod has its own IP.
