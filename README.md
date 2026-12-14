@@ -53,8 +53,8 @@ On EKS, every service listens on port 8000 behind a ClusterIP Service, so it is 
 3. Read the EC2 IP, check the tools on the server and connect it to EKS.
 4. Copy the project to EC2.
 5. Build six images, log in to ECR and push them, tagged with the Jenkins build number.
-6. Apply the StorageClass, PVCs, Deployments and Services.
-7. Update each Deployment to the new image and wait for the rollout.
+6. Apply the StorageClass, PVCs, Deployments (with the build tag) and Services.
+7. Wait for each rollout to finish.
 8. List the resources, run a health check on each service and remove unused images.
 
 **Set up outside this repository:** the EKS cluster and node group, ECR repositories, IAM permissions, EBS CSI driver with EKS Pod Identity, AWS CLI and kubectl on the EC2 instance, and Jenkins itself.
@@ -86,6 +86,7 @@ This creates paid AWS resources. The account ID, region (`us-east-1`), AMI, clus
 - Create an EKS cluster named `microservices-eks` with a node group and the EBS CSI driver.
 - Create six ECR repositories named after the service folders.
 - Create an EC2 key pair named `mp_key`.
+- Create a Kubernetes Secret named 'auth-secret' with the key 'SECRET_KEY'.
 - Add three Jenkins credentials: `AWS_ACCESS_KEY`, `AWS_ACCESS_KEY_PRIVATE` and `SSH-KEY` (private key file).
 - Make Terraform available on the Jenkins machine.
 
@@ -117,7 +118,6 @@ When you finish, run `terraform destroy` with the same state file, and delete th
 - Move application secrets into Kubernetes Secrets.
 - Store Terraform state in a remote backend.
 - Provision EKS, ECR and IAM with Terraform.
-- Remove the public ingress rule for ports 8000–8005.
 - Add unit tests and monitoring.
 - Replace SQLite with a shared database server before running more than one replica.
 
