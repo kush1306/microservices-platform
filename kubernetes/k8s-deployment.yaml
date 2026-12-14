@@ -28,7 +28,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: auth-secret
-                  key: SECRET_KEEY
+                  key: SECRET_KEY
           volumeMounts:
             - name: database
               mountPath: /data
