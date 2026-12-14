@@ -24,6 +24,11 @@ spec:
           env:
             - name: DATABASE_URL
               value: sqlite:////data/auth.db
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: auth-secret
+                  key: SECRET_KEEY
           volumeMounts:
             - name: database
               mountPath: /data
