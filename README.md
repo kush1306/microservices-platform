@@ -1,175 +1,126 @@
-# Microservices Platform – Cloud Infrastructure & CI/CD
+# Microservices Platform on AWS EKS
 
-A cloud-native microservices platform built using Python, FastAPI, Docker, Kubernetes, Jenkins, Terraform, and AWS. This project demonstrates containerization, CI/CD automation, infrastructure provisioning, and deployment of multiple independent services on Amazon EKS.
+Six FastAPI services, containerized with Docker and deployed to Amazon EKS through a Jenkins pipeline. This is a personal project built to practise DevOps work: containers, CI/CD, Terraform, Kubernetes and persistent storage.
 
-## Project Overview
-
-The platform consists of six independent microservices developed using FastAPI. Each service runs in its own Docker container and communicates with other services through defined APIs.
-
-The infrastructure is provisioned using Terraform, while Jenkins automates the CI/CD workflow. Docker images are stored in Amazon Elastic Container Registry (ECR), and Kubernetes manages application deployment and orchestration on Amazon EKS.
+The focus is the deployment setup. The services do not call each other, and each one has its own SQLite database.
 
 ## Architecture
 
-```text
-                 Developer
-                     |
-                     v
-                GitHub Repository
-                     |
-                     v
-                Jenkins Pipeline
-                     |
-          +----------+----------+
-          |                     |
-          v                     v
-    Docker Build          Terraform
-          |                     |
-          v                     v
-      AWS ECR              AWS Infrastructure
-          |                     |
-          +----------+----------+
-                     |
-                     v
-                Amazon EKS
-                     |
-          +----------+----------+
-          |          |          |
-          v          v          v
-       Service 1  Service 2  Service 3
-          |          |          |
-          +----------+----------+
-                     |
-              Other Services
+```mermaid
+flowchart LR
+    G[GitHub] --> J[Jenkins]
+    J -->|Terraform| E[EC2 build server]
+    J -->|SSH: copy code, run commands| E
+    E -->|docker push| R[Amazon ECR]
+    E -->|kubectl| K[Amazon EKS<br/>6 Deployments + 6 Services]
+    R -->|image pull| K
+    K --> V[(6 EBS gp3 volumes)]
 ```
 
-## Microservices
+## Services
 
-| Service | Responsibility |
+| Service | Local port | Health endpoint |
+|---|---|---|
+| `authentication-service` | 8000 | `/api/v1/health` |
+| `user-service` | 8001 | `/health` |
+| `product-service` | 8002 | `/health` |
+| `inventory-service` | 8003 | `/health` |
+| `order-service` | 8004 | `/health` |
+| `notification-service` | 8005 | `/health` |
+
+On EKS, every service listens on port 8000 behind a ClusterIP Service, so it is reachable only inside the cluster.
+
+## Tech stack
+
+| Tool | Used for |
 |---|---|
-| Authentication Service | Handles authentication-related operations |
-| User Service | Manages user-related operations |
-| Product Service | Handles product information |
-| Inventory Service | Manages inventory operations |
-| Order Service | Handles order processing |
-| Notification Service | Handles notification-related operations |
+| Python, FastAPI | The six REST services |
+| Docker, Docker Compose | One image per service, and running all six locally |
+| Jenkins | Build, push, deploy and health checks |
+| Terraform | Network and EC2 build server |
+| Amazon ECR | Image registry |
+| Amazon EKS | Running the containers |
+| EBS CSI driver, gp3 | Keeping database files when pods restart |
 
-Each microservice is independently containerized and deployed.
+## What is automated
 
-## Technology Stack
+**Terraform** creates a VPC, subnet, internet gateway, route table and association, security group, one EC2 instance and an Elastic IP.
 
-**Programming & Frameworks**
-- Python
-- FastAPI
-- REST APIs
+**Jenkins** runs these 18 stages:
 
-**Containerization & Orchestration**
-- Docker
-- Docker Compose
-- Kubernetes
-- Amazon EKS
+1. Check out the code.
+2. Run Terraform `init`, `validate`, `plan` and `apply`.
+3. Read the EC2 IP, check the tools on the server and connect it to EKS.
+4. Copy the project to EC2.
+5. Build six images, log in to ECR and push them, tagged with the Jenkins build number.
+6. Apply the StorageClass, PVCs, Deployments and Services.
+7. Update each Deployment to the new image and wait for the rollout.
+8. List the resources, run a health check on each service and remove unused images.
 
-**CI/CD & Version Control**
-- Jenkins
-- Git
-- GitHub
+**Set up outside this repository:** the EKS cluster and node group, ECR repositories, IAM permissions, EBS CSI driver with EKS Pod Identity, AWS CLI and kubectl on the EC2 instance, and Jenkins itself.
 
-**Cloud & Infrastructure**
-- Amazon Web Services (AWS)
-- Amazon EC2
-- Amazon ECR
-- Amazon EKS
-- Amazon S3
-- IAM
-- Security Groups
-- Terraform (HCL)
+## Run locally
 
-**Storage**
-- Kubernetes Persistent Volumes
-- Persistent Volume Claims (PVC)
-- AWS EBS CSI
-- GP3 Storage
+You need Docker with the Compose plugin.
 
-## DevOps Implementation
+```bash
+git clone https://github.com/kush1306/microservices-platform.git
+cd microservices-platform
 
-### 1. Containerization
-- Created Dockerfiles for individual microservices.
-- Built container images for each service.
-- Used Docker Compose for local multi-container orchestration.
-- Configured service networking and environment variables.
+# create a .env file for each service
+for s in *-service; do cp "$s/.env.example" "$s/.env"; done
 
-### 2. CI/CD with Jenkins
-- Integrated Jenkins with the GitHub repository.
-- Configured a Jenkins pipeline to automate application build and deployment-related tasks.
-- Automated Docker image building.
-- Used AWS ECR as the container image registry.
-
-### 3. Infrastructure as Code with Terraform
-- Used Terraform to provision AWS infrastructure.
-- Managed infrastructure configuration through reusable HCL definitions.
-- Provisioned EC2-based infrastructure and supporting AWS resources.
-- Configured networking and security-related resources.
-
-### 4. Kubernetes Deployment on Amazon EKS
-- Deployed containerized microservices to Amazon EKS.
-- Created Kubernetes Deployments and Services.
-- Used ClusterIP Services for internal service communication.
-- Configured container health probes.
-- Implemented persistent storage using Persistent Volume Claims and AWS EBS CSI with GP3 volumes.
-
-### 5. AWS Security and Access Management
-- Used IAM roles and policies for AWS access management.
-- Worked with EKS Pod Identity for workload-level AWS permissions.
-- Configured security groups to control network access.
-
-## Key Learning Outcomes
-
-- Hands-on experience with microservices architecture.
-- Containerization and multi-container application management.
-- CI/CD pipeline development using Jenkins.
-- Infrastructure provisioning using Terraform.
-- Kubernetes deployment and troubleshooting.
-- Amazon EKS cluster and workload management.
-- AWS IAM and workload identity concepts.
-- Persistent storage configuration using Kubernetes and AWS EBS.
-
-## Repository Structure
-
-```text
-microservices-platform/
-│
-├── services/
-│   ├── auth-service/
-│   ├── user-service/
-│   ├── product-service/
-│   ├── inventory-service/
-│   ├── order-service/
-│   └── notification-service/
-│
-├── kubernetes/
-│   ├── k8s-deployment.yaml
-│   └── ...
-│
-├── terraform/
-│   └── ...
-│
-├── jenkins/
-│   └── Jenkinsfile
-│
-├── docker-compose.yml
-│
-└── README.md
+docker compose up --build -d
+curl http://localhost:8000/api/v1/health
+curl http://localhost:8001/health
 ```
 
-*Note: Repository structure may evolve as the project develops.*
+API docs for a service are at `http://localhost:<port>/docs`. Local data is lost when the containers are removed. Stop with `docker compose down`.
 
-## Project Status
+## Deploy to AWS
 
-This project was developed as a hands-on DevOps and cloud engineering implementation, covering containerization, infrastructure as code, CI/CD workflows, Kubernetes orchestration, and AWS integration.
+This creates paid AWS resources. The account ID, region (`us-east-1`), AMI, cluster name and allowed SSH IP are hardcoded, so change them for your setup.
 
----
+**Before the first run**
 
-**Author:** Kush Arora
+- Create an EKS cluster named `microservices-eks` with a node group and the EBS CSI driver.
+- Create six ECR repositories named after the service folders.
+- Create an EC2 key pair named `mp_key`.
+- Add three Jenkins credentials: `AWS_ACCESS_KEY`, `AWS_ACCESS_KEY_PRIVATE` and `SSH-KEY` (private key file).
+- Make Terraform available on the Jenkins machine.
 
-**GitHub:** https://github.com/kush1306
+**Run**
 
-**Project Repository:** https://github.com/kush1306/microservices-platform
+1. Create a Jenkins pipeline job that uses `jenkins/Jenkinsfile`.
+2. Run the job. Terraform installs Docker on the new EC2 instance.
+3. On a new instance, install AWS CLI and kubectl and give it access to ECR and EKS. Then run the job again.
+
+**Check the deployment** (from a machine with cluster access)
+
+```bash
+kubectl get deployments,pods,services,pvc
+kubectl port-forward svc/user-service 8001:8000
+curl http://localhost:8001/health   # run in a second terminal
+```
+
+When you finish, run `terraform destroy` with the same state file, and delete the EKS cluster, ECR repositories and any remaining EBS volumes separately.
+
+## Design choices
+
+- **One replica with the `Recreate` strategy:** each SQLite file sits on a `ReadWriteOnce` volume, so the old pod is stopped before the new one starts.
+- **`WaitForFirstConsumer`:** the EBS volume is created in the same availability zone as the pod that uses it.
+- **Readiness and liveness probes:** traffic goes only to ready pods, and unresponsive containers are restarted.
+
+## Limitations and next steps
+
+- Deployments briefly use the `latest` tag before the build tag is set. Put the build tag into the manifest before applying it.
+- Move application secrets into Kubernetes Secrets.
+- Store Terraform state in a remote backend.
+- Provision EKS, ECR and IAM with Terraform.
+- Remove the public ingress rule for ports 8000–8005.
+- Add unit tests and monitoring.
+- Replace SQLite with a shared database server before running more than one replica.
+
+## Author
+
+Kush Arora ([@kush1306](https://github.com/kush1306))
