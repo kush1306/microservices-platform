@@ -308,10 +308,6 @@ stage('Push Images to ECR') {
                         do
                             echo "Updating $SERVICE"
 
-                            kubectl set image \
-                                deployment/$SERVICE \
-                                $SERVICE=$ECR_REGISTRY/$SERVICE:$BUILD_NUMBER
-
                             kubectl rollout status \
                                 deployment/$SERVICE \
                                 --timeout=300s
